@@ -9,11 +9,13 @@ permissions:
 env:
   NODE_RELEASE: 26.15.0
   PNPM_RELEASE: 12.26.0
+  JAVA_RELEASE: 21.0.13+9
+  APALACHE_RELEASE: 0.62.4
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -23,9 +25,18 @@ jobs:
           node-version: ${{ env.NODE_RELEASE }}
       - name: Put pnpm on the runner
         run: npm install --global "pnpm@$PNPM_RELEASE"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_RELEASE }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.quint/apalache-dist-${{ env.APALACHE_RELEASE }}
+          key: apalache-${{ env.APALACHE_RELEASE }}
       - name: Fail when a tool is not at its release
         run: |
           node --version | grep --line-regexp --fixed-strings "v$NODE_RELEASE"
           pnpm --version | grep --line-regexp --fixed-strings "$PNPM_RELEASE"
+          java -version 2>&1 | grep --fixed-strings "$JAVA_RELEASE"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
