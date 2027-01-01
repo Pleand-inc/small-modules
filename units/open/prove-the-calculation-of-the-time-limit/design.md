@@ -91,7 +91,7 @@ Where each function is called:
 
 ### The specification is shown to leave one answer
 
-- `proof/` holds, for each function, a theorem over its specification alone: two answers that the specification allows for one input are equal. cargo-anneal checks those theorems with the proofs of the bodies.
+- `proof/OneAnswer.lean` holds, for each function, a theorem over its specification alone: two answers that the specification allows for one input are equal. The six are a part of what `Spec.specs` asks, so cargo-anneal checks and replays them with the proofs of the bodies.
 - Reason: a proof shows that a function meets its specification, and a specification that says nothing of a part of the inputs is met by any answer there. With these theorems such a specification fails the check, and the scenario of the edges shows which answer the one is.
 - An answer of yes or no counts as one of the two numbers that stand for them.
 - Cost: that the one answer is the wanted one away from the edges is still read by a person, in `proof/Spec.lean`.
@@ -101,12 +101,15 @@ Where each function is called:
 - `calculation.ts` makes the calculation with `new WebAssembly.Instance(new WebAssembly.Module(bytes))`, which needs no promise and no import, from the text of `bytes-of-the-calculation.ts`. Loading the module so waits for nothing, and a program that loads it with `require()` gets it as before.
 - Reason: a repository takes the module as TypeScript files, and the one way that worked in a build of a product and in the product started from it was the bytes inside such a file.
 - Rejected: a `.wasm` file beside the module. The build of a product did not carry it.
+- The type check takes the types of `WebAssembly` from the library `dom` of TypeScript, because `@types/node` 26.6.11 declares none: without `dom` it ended with "Cannot find name 'WebAssembly'".
+- Cost: the type check then also knows names that only a browser has.
 - Cost: the module does not load where WebAssembly cannot be made from bytes at run time. No such place was tried.
 - Cost: loading the module makes the calculation once for each copy of the module. It holds no memory that grows: the functions take and give numbers alone.
 
 ### The bytes of the repository are built again in the check
 
 - `rust/rust-toolchain.toml` names the release of Rust and the target `wasm32-unknown-unknown`, and the workflow installs that release.
+- The release profile sets `strip = "symbols"` and nothing else, which takes the names out of the file: 226 bytes against 786. Seven profiles, the one without a setting among them, each gave its own same bytes from two folders on macOS with Apple silicon and from two on x86-64 Linux, so no setting is there for the same bytes.
 - `pnpm run check` runs `cargo fmt --check`, the lint of Rust of `code-checks` and the check of the bytes, so it needs that release of Rust on the machine.
 - Reason: cargo-anneal proves the source, and a product runs the bytes. The check of the bytes is what ties the two in this repository.
 - Cost: what the compiler and the linker make of the source is not proven. cargo-anneal says so of each proof.
@@ -145,7 +148,7 @@ Each scenario gets one test.
 - `test/calculation.test.ts` holds the edges of each function, the files of the source folder, the copy that stands alone and the program that loads the module with `require()`. `test/copy-of-a-test.ts` copies `src/` and `package.json`, and no longer one file, because `time-limit` now imports two files.
 - `test/bytes-of-the-calculation.test.ts` holds the scenarios of the bytes but the build on the other system, the source of the two crates and the packages of the lock file. It builds the crates, so it needs Rust.
 - `test/lint-of-rust.test.ts` holds the two scenarios of the lint, and needs Rust too.
-- `test/proof/proof.test.ts` holds the four scenarios of the two requirements on the proof, and runs on x86-64 Linux alone: one run of cargo-anneal over the repository as it stands, six over copies with a changed function and six over copies with a changed specification. A run over a copy may skip the part of cargo-anneal that replays a finished proof, where the run fails before it.
+- `test/proof/proof.test.ts` holds the four scenarios of the two requirements on the proof, and runs on x86-64 Linux alone: one run of cargo-anneal over the repository as it stands, six over copies with a changed function and six over copies with a changed specification. For each copy it asks that the theorem which cargo-anneal refuses is the one of that function. The thirteen runs took 94 seconds on a computer with 16 processors: 33 for the repository as it stands, 39 for the changed functions and 22 for the changed specifications. Each run over a copy ended before cargo-anneal replayed the proof, so none of them skips the replay.
 - `test/guide.test.ts` reads `README.md`.
 - `test/time-limit.test.ts` gets the whole numbers that would be cut, `test/moved-clock.test.ts` the two scenarios of the largest time, which let 4,194,305 steps pass, and `test/ended-limits.test.ts` the changed bounds of the limit of the real clock, the two limits of one step and the function that throws on a moved clock.
 - The scenario of the check of a pull request and the one of a build on the other system are shown by the check of the pull request of this unit, and by no test.
