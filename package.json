@@ -1,0 +1,50 @@
+{
+  "name": "small-modules",
+  "version": "0.1.0",
+  "description": "Small TypeScript modules that several repositories share",
+  "private": true,
+  "license": "(MIT OR Apache-2.0)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pleand-inc/small-modules.git"
+  },
+  "type": "module",
+  "exports": {
+    "./test/*": "./test/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "check": "pnpm run comments:check && pnpm run workflows:check && pnpm run specs:check && pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "comments:check": "node code-checks/scripts/find-comments.ts",
+    "workflows:check": "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04",
+    "spec-units": "node code-checks/scripts/run-a-released-tool.ts spec-units",
+    "specs:check": "pnpm run --silent spec-units check",
+    "format": "code-checks/node_modules/.bin/oxfmt --config code-checks/oxfmtrc.json src test commitlint.config.ts",
+    "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json src test commitlint.config.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "26.6.11",
+    "code-checks": "link:./code-checks",
+    "husky": "9.1.7",
+    "tsrs": "7.1.0-rc.1"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@12.26.0"
+}
