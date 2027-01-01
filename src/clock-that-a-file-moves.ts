@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { calculation } from "small-modules/calculation";
 import { movedClock, putInPlace } from "small-modules/moved-clock";
 import { type Milliseconds, milliseconds } from "small-modules/time-limit";
 
@@ -51,9 +52,10 @@ const file = pathOfTheFile();
 const moved = movedClock();
 
 function follow() {
-  const passed = Number(timeIn(file)) - moved.now();
-  if (passed > 0) {
-    moved.pass(milliseconds(passed));
+  const told = BigInt(Number(timeIn(file)));
+  const time = BigInt(moved.now());
+  if (!calculation.is_reached(told, time)) {
+    moved.pass(milliseconds(Number(calculation.passed_between(time, told))));
   }
 }
 

@@ -1,3 +1,4 @@
+import { calculation } from "small-modules/calculation";
 import {
   type Clock,
   clockInPlace,
@@ -13,22 +14,28 @@ function reasonOfALimit() {
 }
 
 export function movedClock() {
-  let time = 0;
+  let time = 0n;
 
-  function now() {
-    return time;
+  function timeAfter(length: Milliseconds) {
+    return calculation.moved_on(time, BigInt(Number(length)));
   }
 
   function limitOf(length: Milliseconds) {
-    return { controller: new AbortController(), end: time + Number(length) };
+    return { controller: new AbortController(), end: timeAfter(length) };
   }
 
-  const open = new Set<ReturnType<typeof limitOf>>();
+  type Limit = ReturnType<typeof limitOf>;
+
+  const open = new Set<Limit>();
+
+  function isReached({ end }: Limit) {
+    return calculation.is_reached(end, time);
+  }
 
   function endTheLimitsReached() {
     const reached = Array.from(open)
-      .filter(({ end }) => end <= time)
-      .toSorted((one, other) => one.end - other.end);
+      .filter(isReached)
+      .toSorted((one, other) => calculation.order_of_ends(one.end, other.end));
     for (const limit of reached) {
       if (open.delete(limit)) {
         limit.controller.abort(reasonOfALimit());
@@ -37,19 +44,28 @@ export function movedClock() {
   }
 
   return {
-    now,
+    now: () => Number(time),
     endAfter(length: Milliseconds) {
       const limit = limitOf(length);
       const { signal } = limit.controller;
-      tellTheEndOf(signal, length, now);
+      const start = time;
+      tellTheEndOf(signal, length, () =>
+        Number(calculation.passed_between(start, time)),
+      );
       open.add(limit);
-      if (limit.end === time) {
+      if (isReached(limit)) {
         endTheLimitsReached();
       }
       return signal;
     },
     pass(length: Milliseconds) {
-      time += Number(length);
+      const later = timeAfter(length);
+      if (!calculation.is_kept_exact(later)) {
+        throw new RangeError(
+          `a moved clock goes no further than ${Number.MAX_SAFE_INTEGER} milliseconds: it is at ${time}, and ${Number(length)} more were to pass`,
+        );
+      }
+      time = later;
       endTheLimitsReached();
     },
   };

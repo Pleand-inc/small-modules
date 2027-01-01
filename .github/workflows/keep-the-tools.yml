@@ -41,3 +41,13 @@ jobs:
         with:
           path: ~/.quint/apalache-dist-${{ steps.release.outputs.APALACHE }}
           key: apalache-${{ steps.release.outputs.APALACHE }}
+      - name: Put the Rust that rust/rust-toolchain.toml names on the runner
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
+      - name: Build the named release of cargo-anneal
+        working-directory: rust
+        run: cargo install cargo-anneal --version "${{ steps.release.outputs.ANNEAL }}" --locked
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/bin/cargo-anneal
+          key: cargo-anneal-${{ steps.release.outputs.ANNEAL }}

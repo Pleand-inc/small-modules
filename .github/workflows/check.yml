@@ -11,6 +11,7 @@ env:
   PNPM_RELEASE: 12.26.0
   JAVA_RELEASE: 21.0.13+9
   APALACHE_RELEASE: 0.62.4
+  ANNEAL_RELEASE: 0.2.0-alpha.18
 
 jobs:
   check:
@@ -33,10 +34,29 @@ jobs:
         with:
           path: ~/.quint/apalache-dist-${{ env.APALACHE_RELEASE }}
           key: apalache-${{ env.APALACHE_RELEASE }}
+      - name: Put the Rust that rust/rust-toolchain.toml names on the runner
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cargo/bin/cargo-anneal
+          key: cargo-anneal-${{ env.ANNEAL_RELEASE }}
+      - name: Put cargo-anneal and its toolchain on the runner
+        working-directory: rust
+        run: |
+          if ! cargo anneal --version 2>/dev/null | grep --line-regexp --fixed-strings --quiet "cargo-anneal $ANNEAL_RELEASE"; then
+            cargo install cargo-anneal --version "$ANNEAL_RELEASE" --locked
+          fi
+          cargo anneal setup
       - name: Fail when a tool is not at its release
+        working-directory: rust
         run: |
           node --version | grep --line-regexp --fixed-strings "v$NODE_RELEASE"
           pnpm --version | grep --line-regexp --fixed-strings "$PNPM_RELEASE"
           java -version 2>&1 | grep --fixed-strings "$JAVA_RELEASE"
+          rustc --version | grep --fixed-strings "rustc $(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml) "
+          test -d "$(rustc --print target-libdir --target wasm32-unknown-unknown)"
+          cargo anneal --version | grep --line-regexp --fixed-strings "cargo-anneal $ANNEAL_RELEASE"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+      - run: pnpm run proof:check
