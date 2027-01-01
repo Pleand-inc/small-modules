@@ -87,7 +87,7 @@ Where each function is called:
 - Cost: a flag of the linker reaches what the refused attribute is for, and the lint does not read the flags of a build. The flag names no function and gives no symbol a name, which is the fault that the compiler gives for its refusal.
 - Cost: the numbers of the functions in the table come from the linker. They are a property of the bytes that the repository holds, and the scenario of the edges asks each function by its name for answers that no other of the six gives.
 - The static holds the six functions of `time-limit` themselves, and the library defines no function.
-- Rejected: `extern "C"` functions in the library that call the six. Each would be a body that no proof covers. Rust does not promise the form in which its own functions take their values, which such functions would fix; here the release of Rust is named, the bytes stand in the repository, and the scenario of the edges runs over those bytes.
+- Rejected: `extern "C"` functions in the library that call the six. Each would be a body that no proof covers. Such functions would fix the form in which the values are handed over. Whether Rust keeps that form for its own functions from one release to the next was not looked up; here the release of Rust is named, the bytes stand in the repository, and the scenario of the edges runs over those bytes.
 
 ### The specification is shown to leave one answer
 
@@ -117,7 +117,7 @@ Where each function is called:
 ### The proof runs in the workflow, and not in `pnpm run check`
 
 - `scripts/prove-the-calculation.ts` runs cargo-anneal over a folder that holds the crate and its `proof/`, and ends with the status of that run. `pnpm run proof:check` runs the tests of `test/proof/`, which start that program over the crate as it stands and over each changed copy. The workflow `check` runs it after `pnpm run check`, and `keep-the-tools` keeps the binary of cargo-anneal in the cache as it keeps the checker of the models.
-- A changed copy of a function fails its proof whatever the change is, because the proof walks the body that the compiler made. Such a run shows that the function is among the proven ones, and not that its rule cannot be proven for the changed body.
+- The proof of a function writes down the path that the function runs, so a change of that path can fail the proof also where the function still keeps its rule. A run over a changed copy shows that the function is among the proven ones, and not that its rule cannot be proven for the changed body.
 - Reason: cargo-anneal runs on x86-64 Linux with glibc alone, and a person who works on another system still runs `pnpm run check`.
 - The workflow names the release of cargo-anneal, 0.2.0-alpha.18, and fails when the tool is at another.
 - Cost: the check of a pull request downloads the toolchain of cargo-anneal, about 900 MB, on each run.
