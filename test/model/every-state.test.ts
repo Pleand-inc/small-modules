@@ -13,6 +13,9 @@ import {
 
 const INVARIANTS = new Set(CHANGED_MODELS.map(({ breaks }) => breaks));
 
+const LINE_OF_A_SEARCH_THAT_LEFT_NO_STATE =
+  /^\d+ states generated, \d+ distinct states found, 0 states left on queue\.$/;
+
 async function addressThatIsFree() {
   await using server = createServer().listen(0, "localhost");
   await once(server, "listening");
@@ -50,7 +53,7 @@ for (const model of ["asBuiltOnOneClock", "asBuiltOnTwoClocks"] as const) {
     assert.equal(status, 0, printed);
     const states = printed
       .split("\n")
-      .find((line) => line.endsWith("0 states left on queue."));
+      .find((line) => LINE_OF_A_SEARCH_THAT_LEFT_NO_STATE.test(line));
     assert.ok(states !== undefined, printed);
     context.diagnostic(states);
   });
