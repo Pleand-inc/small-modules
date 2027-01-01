@@ -1,0 +1,43 @@
+name: keep-the-tools
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - .github/workflows/check.yml
+      - .github/workflows/keep-the-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+      - name: Read the releases that the workflow of pull requests names
+        id: release
+        run: |
+          sed -n 's/^  \([A-Z]*\)_RELEASE: /\1=/p' .github/workflows/check.yml >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ steps.release.outputs.NODE }}
+      - name: Put pnpm on the runner
+        run: npm install --global "pnpm@${{ steps.release.outputs.PNPM }}"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: ${{ steps.release.outputs.JAVA }}
+      - run: pnpm install --frozen-lockfile
+      - name: Let Quint download the checker of the models
+        run: node --test --test-name-pattern="asBuiltOnOneClock" test/model/every-state.test.ts
+      - name: Fail when Quint downloaded another release than the named one
+        run: test -d ~/.quint/apalache-dist-${{ steps.release.outputs.APALACHE }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.quint/apalache-dist-${{ steps.release.outputs.APALACHE }}
+          key: apalache-${{ steps.release.outputs.APALACHE }}
