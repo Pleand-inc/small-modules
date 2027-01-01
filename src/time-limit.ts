@@ -1,4 +1,8 @@
+import { calculation } from "small-modules/calculation";
+
 const LONGEST_LENGTH = 2_147_483_647;
+
+const MICROSECONDS_IN_A_MILLISECOND = 1_000;
 
 const keyOfTheClock = Symbol.for("small-modules/time-limit");
 
@@ -14,9 +18,8 @@ export interface Milliseconds {
 
 function isALength(value: unknown): value is Milliseconds {
   return (
-    Number.isInteger(value) &&
-    Number(value) >= 0 &&
-    Number(value) <= LONGEST_LENGTH
+    Number.isSafeInteger(value) &&
+    calculation.is_a_length(BigInt(Number(value)))
   );
 }
 
@@ -43,12 +46,16 @@ function now() {
   return performance.now();
 }
 
-function measureFromNow(length: Milliseconds, nowOfTheClock: typeof now) {
-  const start = nowOfTheClock();
-  return () => ({ length, passed: nowOfTheClock() - start });
+function wholeMicroseconds() {
+  return BigInt(Math.floor(now() * MICROSECONDS_IN_A_MILLISECOND));
 }
 
-type Tell = (ended: ReturnType<ReturnType<typeof measureFromNow>>) => void;
+interface EndedLimit {
+  length: Milliseconds;
+  passed: ReturnType<typeof now>;
+}
+
+type Tell = (ended: EndedLimit) => void;
 
 interface SharedByEachCopy extends Pick<typeof globalThis, "performance"> {
   [keyOfTheClock]?: Clock | undefined;
@@ -66,13 +73,15 @@ export function whenALimitEnds(tell: Tell) {
 export function tellTheEndOf(
   signal: AbortSignal,
   length: Milliseconds,
-  nowOfTheClock: typeof now,
+  millisecondsSinceTheAsking: typeof now,
 ) {
-  const measure = measureFromNow(length, nowOfTheClock);
   signal.addEventListener(
     "abort",
     () => {
-      sharedByEachCopy()[keyOfTheFunction]?.(measure());
+      sharedByEachCopy()[keyOfTheFunction]?.({
+        length,
+        passed: millisecondsSinceTheAsking(),
+      });
     },
     { once: true },
   );
@@ -82,7 +91,14 @@ const realClock = {
   now,
   endAfter(length: Milliseconds) {
     const signal = AbortSignal.timeout(Number(length));
-    tellTheEndOf(signal, length, now);
+    const start = wholeMicroseconds();
+    tellTheEndOf(
+      signal,
+      length,
+      () =>
+        Number(calculation.passed_between(start, wholeMicroseconds())) /
+        MICROSECONDS_IN_A_MILLISECOND,
+    );
     return signal;
   },
 };

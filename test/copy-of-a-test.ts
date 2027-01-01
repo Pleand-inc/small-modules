@@ -1,8 +1,7 @@
-import { copyFileSync, mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
+import { copyOf } from "small-modules/test/copy-of-the-repository";
 import * as timeLimit from "small-modules/time-limit";
 
 function isTimeLimit(loaded: unknown): loaded is typeof timeLimit {
@@ -20,12 +19,12 @@ function copyIn(loaded: unknown) {
   return loaded;
 }
 
+export function copyOfTheModule() {
+  return copyOf(["package.json", "src"]);
+}
+
 export async function loadACopyOfTimeLimit() {
-  using folder = mkdtempDisposableSync(join(tmpdir(), "small-modules-"));
-  const file = join(folder.path, "time-limit.ts");
-  copyFileSync(
-    fileURLToPath(import.meta.resolve("small-modules/time-limit")),
-    file,
-  );
+  using folder = copyOfTheModule();
+  const file = join(folder.path, "src", "time-limit.ts");
   return copyIn(await import(pathToFileURL(file).href));
 }

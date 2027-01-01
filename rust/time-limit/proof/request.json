@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../src",
+    "crate_root": "lib.rs",
+    "crate_name": "time_limit",
+    "edition": "2024",
+    "source_files": ["lib.rs"]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "is_a_length",
+      "moved_on",
+      "is_reached",
+      "order_of_ends",
+      "passed_between",
+      "is_kept_exact"
+    ]
+  },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      { "module": "Spec", "path": "Spec.lean", "role": "specification" },
+      { "module": "OneAnswer", "path": "OneAnswer.lean", "role": "proof" },
+      { "module": "Bodies", "path": "Bodies.lean", "role": "proof" },
+      { "module": "Numbers", "path": "Numbers.lean", "role": "proof" },
+      { "module": "Proof", "path": "Proof.lean", "role": "proof" }
+    ]
+  }
+}
