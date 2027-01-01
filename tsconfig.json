@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "esnext",
     "module": "nodenext",
-    "lib": ["esnext"],
+    "lib": ["esnext", "dom"],
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -12,6 +12,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["commitlint.config.ts", "src", "test"],
+  "include": ["commitlint.config.ts", "scripts", "src", "test"],
   "exclude": ["**/node_modules"]
 }

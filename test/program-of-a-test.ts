@@ -8,9 +8,15 @@ import { text } from "node:stream/consumers";
 
 const MILLISECONDS_BEFORE_A_PROGRAM_IS_STOPPED = 30_000;
 
-function startNode(words: string[], file?: string) {
+function startNode(
+  words: string[],
+  {
+    file,
+    folder = import.meta.dirname,
+  }: { file?: string | undefined; folder?: string } = {},
+) {
   const child = spawn(process.execPath, words, {
-    cwd: import.meta.dirname,
+    cwd: folder,
     env: { ...process.env, FILE_THAT_MOVES_THE_CLOCK: file },
     stdio: ["ignore", "pipe", "pipe"],
     timeout: MILLISECONDS_BEFORE_A_PROGRAM_IS_STOPPED,
@@ -41,15 +47,22 @@ function startNode(words: string[], file?: string) {
   };
 }
 
-export function startOnTheRealClock(program: string) {
-  return startNode(["--input-type=module", "--eval", program]);
+export function startOnTheRealClock(program: string, folder?: string) {
+  return startNode(
+    ["--input-type=module", "--eval", program],
+    folder === undefined ? {} : { folder },
+  );
+}
+
+export function startWithRequire(program: string) {
+  return startNode(["--input-type=commonjs", "--eval", program]);
 }
 
 export function startOnTheClockOfAFile(program: string, file?: string) {
   const address = import.meta.resolve("small-modules/clock-that-a-file-moves");
   return startNode(
     ["--import", address, "--input-type=module", "--eval", program],
-    file,
+    { file },
   );
 }
 

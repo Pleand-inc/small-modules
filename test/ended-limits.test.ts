@@ -12,6 +12,8 @@ import {
 } from "small-modules/test/program-of-a-test";
 import { clock, milliseconds, whenALimitEnds } from "small-modules/time-limit";
 
+const MILLISECONDS_IN_A_MICROSECOND = 0.001;
+
 type Tell = Parameters<typeof whenALimitEnds>[0];
 
 function functionThatIsTold(context: TestContext) {
@@ -58,9 +60,30 @@ test("A limit of the real clock", async (context) => {
   assert.deepEqual(more, []);
   const [{ length, passed }] = told;
   assert.equal(length, 50);
+  assert.equal(passed, Math.round(passed * 1_000) / 1_000);
   assert.ok(atTheEndOfTheTimer > afterTheAsking);
-  assert.ok(passed >= atTheEndOfTheTimer - afterTheAsking);
-  assert.ok(passed <= inTheFunction - beforeTheAsking);
+  assert.ok(
+    passed >=
+      atTheEndOfTheTimer - afterTheAsking - MILLISECONDS_IN_A_MICROSECOND,
+  );
+  assert.ok(
+    passed <= inTheFunction - beforeTheAsking + MILLISECONDS_IN_A_MICROSECOND,
+  );
+});
+
+test("Two limits that end in one step", (context) => {
+  const tell = functionThatIsTold(context);
+  whenALimitEnds(tell);
+  const moved = movedClock();
+  moved.endAfter(milliseconds(3_000));
+  moved.endAfter(milliseconds(5_000));
+
+  moved.pass(milliseconds(10_000));
+
+  assert.deepEqual(toldTo(tell), [
+    [{ length: milliseconds(3_000), passed: 10_000 }],
+    [{ length: milliseconds(5_000), passed: 10_000 }],
+  ]);
 });
 
 test("A limit without a length", (context) => {
@@ -161,6 +184,13 @@ test("No function", async () => {
   });
 });
 
+type Ended = Awaited<ReturnType<ReturnType<typeof startOnTheRealClock>["end"]>>;
+
+function assertItEndedWithTheErrorOfTheProduct({ status, errors }: Ended) {
+  assert.notEqual(status, 0);
+  assert.match(errors, /^Error: the error of the product$/m);
+}
+
 test("A function that throws", async () => {
   using program = startOnTheRealClock(`
     import { createServer } from "node:net";
@@ -172,8 +202,22 @@ test("A function that throws", async () => {
     createServer().listen(0, "127.0.0.1");
   `);
 
-  const { status, errors } = await program.end();
+  assertItEndedWithTheErrorOfTheProduct(await program.end());
+});
 
-  assert.notEqual(status, 0);
-  assert.match(errors, /^Error: the error of the product$/m);
+test("A function that throws at the end of a limit of a moved clock", async () => {
+  using program = startOnTheRealClock(`
+    import { createServer } from "node:net";
+    import { movedClock } from "small-modules/moved-clock";
+    import { milliseconds, whenALimitEnds } from "small-modules/time-limit";
+    createServer().listen(0, "127.0.0.1");
+    whenALimitEnds(() => {
+      throw new Error("the error of the product");
+    });
+    const moved = movedClock();
+    moved.endAfter(milliseconds(10_000));
+    moved.pass(milliseconds(10_000));
+  `);
+
+  assertItEndedWithTheErrorOfTheProduct(await program.end());
 });

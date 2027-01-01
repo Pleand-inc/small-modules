@@ -51,6 +51,14 @@ test("The shortest length, one between and the longest", () => {
   }
 });
 
+function assertItIsRefusedByItsName(value: unknown, name: string) {
+  assert.throws(
+    () => milliseconds(value),
+    (error) => error instanceof RangeError && error.message.endsWith(name),
+    name,
+  );
+}
+
 test("Values that are no length", () => {
   const named = [
     [-1, ": -1"],
@@ -67,11 +75,13 @@ test("Values that are no length", () => {
   ] as const;
 
   for (const [value, name] of named) {
-    assert.throws(
-      () => milliseconds(value),
-      (error) => error instanceof RangeError && error.message.endsWith(name),
-      name,
-    );
+    assertItIsRefusedByItsName(value, name);
+  }
+});
+
+test("Whole numbers that a function over 64 bits would cut to a length", () => {
+  for (const value of [2 ** 32, 2 ** 53, 2 ** 64, -(2 ** 64)]) {
+    assertItIsRefusedByItsName(value, `: ${value}`);
   }
 });
 

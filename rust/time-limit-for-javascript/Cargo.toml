@@ -1,0 +1,13 @@
+[package]
+name = "time-limit-for-javascript"
+description = "The WebAssembly that gives the calculation of the module time-limit to JavaScript"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+time-limit = { path = "../time-limit" }

@@ -122,6 +122,41 @@ test("Time is let pass in two steps", () => {
   assert.equal(moved.now(), 10_000);
 });
 
+const LAST_TIME_BUT_ONE = 9_007_199_254_740_990;
+
+const LONGEST_LENGTH = 2_147_483_647;
+
+function clockAtTheLastTimeButOne() {
+  const moved = movedClock();
+  while (moved.now() < LAST_TIME_BUT_ONE) {
+    moved.pass(
+      milliseconds(Math.min(LONGEST_LENGTH, LAST_TIME_BUT_ONE - moved.now())),
+    );
+  }
+  return moved;
+}
+
+test("The last step that fits", () => {
+  const moved = clockAtTheLastTimeButOne();
+  const signal = moved.endAfter(milliseconds(1));
+
+  moved.pass(milliseconds(1));
+
+  assert.equal(moved.now(), 9_007_199_254_740_991);
+  assert.equal(signal.aborted, true);
+});
+
+test("A step beyond the largest time", () => {
+  const moved = clockAtTheLastTimeButOne();
+  const signal = moved.endAfter(milliseconds(1));
+
+  assert.throws(() => {
+    moved.pass(milliseconds(2));
+  }, /^RangeError: .*9007199254740991/);
+  assert.equal(moved.now(), LAST_TIME_BUT_ONE);
+  assert.equal(signal.aborted, false);
+});
+
 test("Real time passes", async () => {
   const moved = movedClock();
   const signal = moved.endAfter(milliseconds(50));
