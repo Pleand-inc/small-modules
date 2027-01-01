@@ -15,7 +15,7 @@
   },
   "scripts": {
     "prepare": "husky",
-    "check": "pnpm run comments:check && pnpm run workflows:check && pnpm run specs:check && pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "check": "pnpm run comments:check && pnpm run workflows:check && pnpm run specs:check && pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run models:check && pnpm run test",
     "comments:check": "node code-checks/scripts/find-comments.ts",
     "workflows:check": "node code-checks/scripts/check-workflows.ts --runner ubuntu-24.04",
     "spec-units": "node code-checks/scripts/run-a-released-tool.ts spec-units",
@@ -24,6 +24,10 @@
     "format:check": "code-checks/node_modules/.bin/oxfmt --check --config code-checks/oxfmtrc.json src test commitlint.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint": "PATH=\"$PWD/code-checks/node_modules/.bin:$PATH\" oxlint --deny-warnings",
+    "models:check": "pnpm run models:typecheck && pnpm run models:test && pnpm run models:verify",
+    "models:typecheck": "code-checks/node_modules/.bin/quint typecheck models/moved-clock.qnt",
+    "models:test": "code-checks/node_modules/.bin/quint test models/moved-clock.qnt --main asBuilt --backend typescript --max-samples 1",
+    "models:verify": "node --test \"test/model/*.test.ts\"",
     "test": "node --test \"test/*.test.ts\""
   },
   "devDependencies": {
@@ -32,7 +36,8 @@
     "@types/node": "26.6.11",
     "code-checks": "link:./code-checks",
     "husky": "9.1.7",
-    "tsrs": "7.1.0-rc.1"
+    "tsrs": "7.1.0-rc.1",
+    "zod": "4.6.7"
   },
   "devEngines": {
     "packageManager": {
